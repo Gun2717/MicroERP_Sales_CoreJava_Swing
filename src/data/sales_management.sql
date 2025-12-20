@@ -1,8 +1,26 @@
+/* ============================================================
+   FILE: src/data/sales_management.sql
+   ============================================================ */
+
 -- Tạo database
 CREATE DATABASE IF NOT EXISTS sales_management
-CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+CHARACTER SET utf8mb4
+COLLATE utf8mb4_unicode_ci;
 
 USE sales_management;
+
+-- Bảng nhân viên
+CREATE TABLE employees (
+                           id INT PRIMARY KEY AUTO_INCREMENT,
+                           username VARCHAR(50) UNIQUE NOT NULL,
+                           password VARCHAR(255) NOT NULL,
+                           full_name VARCHAR(100) NOT NULL,
+                           role VARCHAR(20) DEFAULT 'staff',
+                           phone VARCHAR(20),
+                           email VARCHAR(100),
+                           created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                           INDEX idx_username (username)
+) ENGINE=InnoDB;
 
 -- Bảng sản phẩm
 CREATE TABLE products (
@@ -31,11 +49,14 @@ CREATE TABLE customers (
 CREATE TABLE orders (
                         id INT PRIMARY KEY AUTO_INCREMENT,
                         customer_id INT,
+                        employee_id INT,
                         total_amount DECIMAL(10,2),
                         order_date TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
                         status VARCHAR(20) DEFAULT 'pending',
                         FOREIGN KEY (customer_id) REFERENCES customers(id) ON DELETE SET NULL,
+                        FOREIGN KEY (employee_id) REFERENCES employees(id) ON DELETE SET NULL,
                         INDEX idx_customer (customer_id),
+                        INDEX idx_employee (employee_id),
                         INDEX idx_date (order_date),
                         INDEX idx_status (status)
 ) ENGINE=InnoDB;
@@ -54,6 +75,11 @@ CREATE TABLE order_details (
 ) ENGINE=InnoDB;
 
 -- Dữ liệu mẫu
+INSERT INTO employees (username, password, full_name, role, phone, email) VALUES
+                                                                              ('admin', '123456', 'Quản trị viên', 'admin', '0901111111', 'admin@sales.com'),
+                                                                              ('staff1', '123456', 'Nguyễn Văn Nam', 'staff', '0902222222', 'nam@sales.com'),
+                                                                              ('staff2', '123456', 'Trần Thị Mai', 'staff', '0903333333', 'mai@sales.com');
+
 INSERT INTO products (name, category, price, stock) VALUES
                                                         ('Laptop Dell XPS 13', 'Laptop', 25000000, 10),
                                                         ('iPhone 15 Pro', 'Điện thoại', 28000000, 15),

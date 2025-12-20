@@ -16,34 +16,36 @@ public class DatabaseConnection {
 
     private DatabaseConnection() throws SQLException {
         try {
-            loadProperties();
+            try {
+                loadProperties();
+            } catch (IOException e) {
+                System.out.println("⚠ Không tìm thấy config.properties, dùng cấu hình mặc định");
+                setDefaultProperties();
+            }
+
             Class.forName("org.mariadb.jdbc.Driver");
             this.connection = DriverManager.getConnection(url, username, password);
             System.out.println("✓ Kết nối database thành công!");
-        } catch (ClassNotFoundException ex) {
-            throw new SQLException("Không tìm thấy MariaDB Driver", ex);
-        } catch (IOException ex) {
-            System.out.println("Không tìm thấy config.properties, sử dụng cấu hình mặc định");
-            setDefaultProperties();
-            Class.forName("org.mariadb.jdbc.Driver");
-            this.connection = DriverManager.getConnection(url, username, password);
+
         } catch (ClassNotFoundException e) {
-            throw new SQLException("Không tìm thấy MariaDB Driver", e);
+            throw new SQLException("Không tìm thấy MariaDB JDBC Driver", e);
         }
     }
 
     private void loadProperties() throws IOException {
         Properties props = new Properties();
-        try (InputStream input = getClass().getClassLoader()
+        try (InputStream input = getClass()
+                .getClassLoader()
                 .getResourceAsStream("config.properties")) {
-            if (input != null) {
-                props.load(input);
-                this.url = props.getProperty("db.url");
-                this.username = props.getProperty("db.username");
-                this.password = props.getProperty("db.password");
-            } else {
+
+            if (input == null) {
                 throw new IOException("config.properties not found");
             }
+
+            props.load(input);
+            this.url = props.getProperty("db.url");
+            this.username = props.getProperty("db.username");
+            this.password = props.getProperty("db.password");
         }
     }
 

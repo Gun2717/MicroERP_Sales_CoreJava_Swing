@@ -3,6 +3,7 @@ package fit.se.service;
 import fit.se.dao.OrderDAO;
 import fit.se.model.Order;
 import fit.se.model.OrderDetail;
+import fit.se.model.Product;
 import java.sql.SQLException;
 import java.util.List;
 import java.util.Optional;
@@ -21,8 +22,7 @@ public class OrderService {
 
         // Kiểm tra tồn kho
         for (OrderDetail detail : order.getOrderDetails()) {
-            Optional<com.salesmanagement.model.Product> product =
-                    productService.getProductById(detail.getProductId());
+            Optional<Product> product = productService.getProductById(detail.getProductId());
             if (product.isPresent()) {
                 if (product.get().getStock() < detail.getQuantity()) {
                     throw new IllegalStateException(
@@ -33,10 +33,8 @@ public class OrderService {
             }
         }
 
-        // Tạo đơn hàng
         boolean result = orderDAO.insert(order);
 
-        // Giảm tồn kho
         if (result) {
             for (OrderDetail detail : order.getOrderDetails()) {
                 productService.reduceStock(detail.getProductId(), detail.getQuantity());

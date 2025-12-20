@@ -13,12 +13,12 @@ public class OrderPanel extends JPanel {
     private OrderService orderService;
     private CustomerService customerService;
     private ProductService productService;
+    private Employee currentEmployee;
 
     private JTable orderTable, orderDetailTable;
     private DefaultTableModel orderTableModel, detailTableModel;
     private JComboBox<String> cbCustomer, cbProduct;
     private JSpinner spinQuantity;
-    private JTextArea txtOrderDetails;
     private JLabel lblTotal;
     private JButton btnAddToCart, btnCreateOrder, btnViewDetail, btnCancel;
 
@@ -26,7 +26,8 @@ public class OrderPanel extends JPanel {
     private List<Customer> customers;
     private List<Product> products;
 
-    public OrderPanel() throws Exception {
+    public OrderPanel(Employee employee) throws Exception {
+        this.currentEmployee = employee;
         this.orderService = new OrderService();
         this.customerService = new CustomerService();
         this.productService = new ProductService();
@@ -40,7 +41,6 @@ public class OrderPanel extends JPanel {
         setLayout(new BorderLayout(10, 10));
         setBorder(BorderFactory.createEmptyBorder(10, 10, 10, 10));
 
-        // Split pane: Tạo đơn bên trái, Danh sách đơn bên phải
         JSplitPane splitPane = new JSplitPane(JSplitPane.HORIZONTAL_SPLIT);
         splitPane.setLeftComponent(createOrderCreationPanel());
         splitPane.setRightComponent(createOrderListPanel());
@@ -53,34 +53,29 @@ public class OrderPanel extends JPanel {
         JPanel panel = new JPanel(new BorderLayout(5, 5));
         panel.setBorder(BorderFactory.createTitledBorder("Tạo đơn hàng mới"));
 
-        // Form nhập
         JPanel formPanel = new JPanel(new GridBagLayout());
         GridBagConstraints gbc = new GridBagConstraints();
         gbc.insets = new Insets(5, 5, 5, 5);
         gbc.fill = GridBagConstraints.HORIZONTAL;
 
-        // Khách hàng
         gbc.gridx = 0; gbc.gridy = 0;
         formPanel.add(new JLabel("Khách hàng:"), gbc);
         gbc.gridx = 1; gbc.gridwidth = 2;
         cbCustomer = new JComboBox<>();
         formPanel.add(cbCustomer, gbc);
 
-        // Sản phẩm
         gbc.gridx = 0; gbc.gridy = 1; gbc.gridwidth = 1;
         formPanel.add(new JLabel("Sản phẩm:"), gbc);
         gbc.gridx = 1; gbc.gridwidth = 2;
         cbProduct = new JComboBox<>();
         formPanel.add(cbProduct, gbc);
 
-        // Số lượng
         gbc.gridx = 0; gbc.gridy = 2; gbc.gridwidth = 1;
         formPanel.add(new JLabel("Số lượng:"), gbc);
         gbc.gridx = 1;
         spinQuantity = new JSpinner(new SpinnerNumberModel(1, 1, 1000, 1));
         formPanel.add(spinQuantity, gbc);
 
-        // Button thêm vào giỏ
         gbc.gridx = 2;
         btnAddToCart = new JButton("🛒 Thêm vào giỏ");
         btnAddToCart.addActionListener(e -> addToCart());
@@ -88,7 +83,6 @@ public class OrderPanel extends JPanel {
 
         panel.add(formPanel, BorderLayout.NORTH);
 
-        // Giỏ hàng (Detail table)
         JPanel cartPanel = new JPanel(new BorderLayout());
         cartPanel.setBorder(BorderFactory.createTitledBorder("Giỏ hàng"));
 
@@ -105,7 +99,6 @@ public class OrderPanel extends JPanel {
         JScrollPane scrollPane = new JScrollPane(orderDetailTable);
         cartPanel.add(scrollPane, BorderLayout.CENTER);
 
-        // Bottom panel: Total và buttons
         JPanel bottomPanel = new JPanel(new BorderLayout());
 
         lblTotal = new JLabel("Tổng tiền: 0 VNĐ");
@@ -135,7 +128,6 @@ public class OrderPanel extends JPanel {
         JPanel panel = new JPanel(new BorderLayout(5, 5));
         panel.setBorder(BorderFactory.createTitledBorder("Danh sách đơn hàng"));
 
-        // Table
         String[] columns = {"ID", "Khách hàng", "Tổng tiền", "Ngày đặt", "Trạng thái"};
         orderTableModel = new DefaultTableModel(columns, 0) {
             @Override
@@ -157,7 +149,6 @@ public class OrderPanel extends JPanel {
         JScrollPane scrollPane = new JScrollPane(orderTable);
         panel.add(scrollPane, BorderLayout.CENTER);
 
-        // Buttons
         JPanel buttonPanel = new JPanel(new FlowLayout(FlowLayout.LEFT));
         btnViewDetail = new JButton("👁️ Xem chi tiết");
         btnViewDetail.addActionListener(e -> viewOrderDetail());
@@ -174,14 +165,12 @@ public class OrderPanel extends JPanel {
 
     private void loadData() {
         try {
-            // Load customers
             customers = customerService.getAllCustomers();
             cbCustomer.removeAllItems();
             for (Customer customer : customers) {
                 cbCustomer.addItem(customer.getId() + " - " + customer.getName());
             }
 
-            // Load products
             products = productService.getAllProducts();
             cbProduct.removeAllItems();
             for (Product product : products) {
@@ -226,28 +215,23 @@ public class OrderPanel extends JPanel {
                 return;
             }
 
-            // Get selected customer
             int customerIndex = cbCustomer.getSelectedIndex();
             Customer selectedCustomer = customers.get(customerIndex);
             currentOrder.setCustomer(selectedCustomer);
 
-            // Get selected product
             int productIndex = cbProduct.getSelectedIndex();
             Product selectedProduct = products.get(productIndex);
             int quantity = (Integer) spinQuantity.getValue();
 
-            // Check stock
             if (selectedProduct.getStock() < quantity) {
                 showWarning("Không đủ hàng trong kho!\nTồn kho hiện tại: " +
                         selectedProduct.getStock());
                 return;
             }
 
-            // Add to cart
             OrderDetail detail = new OrderDetail(selectedProduct, quantity);
             currentOrder.addOrderDetail(detail);
 
-            // Update table
             Object[] row = {
                     selectedProduct.getName(),
                     String.format("%,.0f", selectedProduct.getPrice()),
@@ -256,9 +240,7 @@ public class OrderPanel extends JPanel {
             };
             detailTableModel.addRow(row);
 
-            // Update total
             updateTotal();
-
             showInfo("Đã thêm vào giỏ hàng!");
         } catch (Exception e) {
             showError("Lỗi: " + e.getMessage());
